@@ -123,17 +123,22 @@ function barraImg(r, W, H) {
   L.forEach(([v, c]) => { const a = util * v / T, p = new Path(); p.addRoundedRect(new Rect(x, 0, Math.max(3, a), H), 3, 3); g.addPath(p); g.setFillColor(col(c)); g.fillPath(); x += a + 2; });
   return g.getImage();
 }
-// Lo que habría para ocio en los meses que siguen, en barras
-function mesesImg(L, W, H) {
-  const g = new DrawContext(); g.size = new Size(W, H); g.opaque = false; g.respectScreenScale = true; g.setTextAlignedCenter();
-  const cw = W / 5, top = Math.max(1, ...L.map(x => Math.abs(x.rest))), alto = H - 32;
-  L.forEach((x, i) => {
-    const h = Math.max(3, alto * Math.abs(x.rest) / top), p = new Path(), mal = x.rest < 0;
-    g.setFont(Font.boldSystemFont(11)); g.setTextColor(col(mal ? C.cor : C.ink)); g.drawTextInRect(pesos(x.rest), new Rect(i * cw, alto - h, cw, 14));
-    p.addRoundedRect(new Rect(i * cw + 5, alto - h + 16, cw - 10, h), 4, 4); g.addPath(p); g.setFillColor(col(mal ? C.cor : C.lime, 0.85)); g.fillPath();
-    g.setFont(Font.semiboldSystemFont(11)); g.setTextColor(col(C.mute)); g.drawTextInRect(cap(MES[+x.m.slice(5) - 1].slice(0, 3)), new Rect(i * cw, H - 14, cw, 14));
-  });
+// Ahorro: la meta dividida en 10 tramos. Lo claro es lo que se suma este mes.
+function metaImg(ya, mas, t, W, H) {
+  const g = new DrawContext(), n = 10, sep = 3, a = (W - sep * (n - 1)) / n; g.size = new Size(W, H); g.opaque = false; g.respectScreenScale = true;
+  const pinta = (x, an, c, o) => { if (an <= 0) return; const p = new Path(), q = Math.min(4, an / 2); p.addRoundedRect(new Rect(x, 0, an, H), q, q); g.addPath(p); g.setFillColor(col(c, o)); g.fillPath(); };
+  for (let i = 0; i < n; i++) { const x = i * (a + sep), en = v => Math.max(0, Math.min(1, v / t * n - i)) * a; pinta(x, a, "#4a4659", 0.75); pinta(x, en(ya + mas), C.wa, 0.45); pinta(x, en(ya), C.wa, 1); }
   return g.getImage();
+}
+function verAhorro(p, d, r, chico) {
+  const q = (d.meta || [])[0]; if (!q) { tx(p, "Agrega una meta de ahorro en el organizador", 12, { c: C.mute, w: "bold", lines: 2 }); return; }
+  const [ya, mas] = (r.ah || [])[0] || [0, 0], f = fila(p, 6); f.bottomAlignContent();
+  tx(f, chico ? q.n : pesos(ya), chico ? 13 : 28, { w: chico ? "bold" : "black", c: chico ? C.ink : C.wa, min: 0.6 }); if (!chico) tx(f, "ahorrados", 13, { w: "bold" });
+  f.addSpacer(); tx(f, chico ? `${pesos(ya)}${q.t ? ` de ${pesos(q.t)}` : ""}` : q.t ? `Meta ${pesos(q.t)}` : q.n, chico ? 13 : 12, { w: "bold", c: chico ? C.wa : C.mute, min: 0.6 });
+  if (!q.t) return;
+  p.addSpacer(6); const H = chico ? 12 : 16, i = p.addImage(metaImg(Math.max(0, ya), Math.max(0, mas), q.t, 306, H)); i.imageSize = new Size(306, H); p.addSpacer(6);
+  const paso = q.t / 10, sig = Math.min(q.t, (Math.floor(Math.max(0, ya) / paso) + 1) * paso);
+  tx(p, ya >= q.t ? "Llegaste a tu meta" : `Te faltan ${pesos(sig - ya)} para ${sig >= q.t ? "la meta" : `los ${pesos(sig)}`}${mas > 0 ? `. Este mes van ${pesos(mas)}` : ""}`, 12, { c: C.mute, w: "medium", min: 0.7 });
 }
 function verPlata(w, d, fam) {
   const k = iso(new Date()).slice(0, 7), B = d.bud || [], i0 = Math.max(0, B.findIndex(x => x.m === k)), r = B[i0], s = B[i0 + 1];
@@ -151,9 +156,9 @@ function verPlata(w, d, fam) {
     const cab = (a, b, c, n, sm) => { const f = fila(w, 0), q = f.addStack(); q.size = new Size(122, 17); q.centerAlignContent(); q.spacing = 7; if (c) barra(q, 13, c, 5); tx(q, n, 13, { w: "semibold" }); q.addSpacer(); [a, b].forEach(v => { const e = f.addStack(); e.size = new Size(92, 17); e.centerAlignContent(); e.addSpacer(); tx(e, v, sm ? 12 : 13, { w: sm ? "bold" : "heavy", c: sm ? C.mute : C.ink }); }); w.addSpacer(5); };
     cab(nm(r), s ? nm(s) : "", "", "", 1);
     [["Entra", "inc", C.lime], ["Fijos", "fix", C.lav], ["Variables", "vr", C.cy], ["Compras", "buy", C.ro], ["Ahorro", "sav", C.wa]].forEach(([n, q, c]) => cab(pesos(r[q]), s ? pesos(s[q]) : "", c, n));
-    const sig = B.slice(i0 + 2, i0 + 7), hay = r.vs.length > 0;
+    const hay = r.vs.length > 0;
     if (hay) { w.addSpacer(3); const f = fila(w, 12); r.vs.slice(0, 2).forEach(([q, t, g]) => { const e = f.addStack(); e.size = new Size(147, 17); e.centerAlignContent(); e.spacing = 5; barra(e, 13, C.cy, 5); tx(e, q, 11, { c: C.mute, min: 0.7 }); e.addSpacer(); tx(e, pesos(t - g), 11, { w: "bold", min: 0.7, c: g > t ? C.cor : C.ink }); }); }
-    if (sig.length) { w.addSpacer(); const H = hay ? 56 : 92, i = w.addImage(mesesImg(sig, 306, H)); i.imageSize = new Size(306, H); } else w.addSpacer();
+    w.addSpacer(); verAhorro(w, d, r, hay);
     return;
   }
   const F = fila(w, 16); F.topAlignContent(); const a = caja(F); a.size = new Size(124, 127); num(a, r, 27, C.lime); a.addSpacer(); if (r.fix + r.vr + r.buy + r.sav + Math.max(0, r.rest) > 0) { const im = a.addImage(barraImg(r, 124, 12)); im.imageSize = new Size(124, 12); }
