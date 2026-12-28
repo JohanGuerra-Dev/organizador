@@ -124,23 +124,34 @@ function barraImg(r, W, H) {
   return g.getImage();
 }
 function verPlata(w, d, fam) {
-  const k = iso(new Date()).slice(0, 7), B = d.bud || [], r = B.find(x => x.m === k && x.inc > 0) || B.find(x => x.m > k && x.inc > 0) || B[0];
+  const k = iso(new Date()).slice(0, 7), B = d.bud || [], i0 = Math.max(0, B.findIndex(x => x.m === k)), r = B[i0], s = B[i0 + 1];
   if (!r) { tx(w, "Presupuesto", 15, { w: "heavy" }); w.addSpacer(); tx(w, "Todavía no lo armas", 17, { w: "heavy", lines: 2 }); tx(w, "Agrega tus ingresos en el organizador.", 12, { c: C.mute, w: "medium", lines: 2 }); return; }
-  const neg = r.rest < 0, nm = cap(MES[+r.m.slice(5) - 1]);
-  const num = (p, W, s) => { tx(p, nm, 13, { w: "bold" }); p.addSpacer(2); tx(p, pesos(Math.abs(r.rest)), s, { w: "black", c: neg ? C.cor : C.lime, min: 0.5 }); tx(p, neg ? "te faltan" : r.oc ? "para ocio" : "te quedan libres", 13, { w: "bold" }); p.addSpacer(); const i = p.addImage(barraImg(r, W, 12)); i.imageSize = new Size(W, 12); };
-  if (fam === "small") return num(w, 126, 28);
-  const lin = (p, c, n, v, sub) => { const f = fila(p, 7); barra(f, 13, c, 5); tx(f, n, 13, { w: "semibold", min: 0.8 }); f.addSpacer(); tx(f, v, 13, { min: 0.9, w: "heavy", c: sub ? C.cor : C.ink }); };
-  const topes = (p, n) => r.vs.slice(0, n).forEach(([q, t, s]) => lin(p, C.cy, q, `${pesos(t - s)}`, s > t));
-  if (fam === "large") { num(w, 306, 50); w.addSpacer(12); [["Fijos", r.fix, C.lav], ["Variables", r.vr, C.cy], ["Compras", r.buy, C.ro], ["Ahorro", r.sav, C.wa]].forEach(([n, v, c]) => { lin(w, c, n, pesos(v)); w.addSpacer(5); }); if (r.vs.length) { w.addSpacer(5); tx(w, "Te queda en cada tope", 12, { c: C.mute, w: "bold" }); w.addSpacer(4); const q = caja(w, 5); topes(q, 4); } return; }
-  const F = fila(w, 16); F.topAlignContent(); const a = caja(F); a.size = new Size(124, 127); num(a, 124, 27);
-  const b = caja(F, 6); tx(b, r.vs.length ? "Te queda para" : "Se va en", 12, { c: C.mute, w: "bold" }); if (r.vs.length) topes(b, 4); else [["Fijos", r.fix, C.lav], ["Compras", r.buy, C.ro], ["Ahorro", r.sav, C.wa]].forEach(([n, v, c]) => lin(b, c, n, pesos(v)));
+  const nm = x => cap(MES[+x.m.slice(5) - 1]), neg = x => x.rest < 0, txt = x => neg(x) ? "te faltan" : x.oc ? "para ocio" : "libres", monto = x => pesos(Math.abs(x.rest));
+  const num = (p, x, z, c) => { tx(p, nm(x), 13, { w: "bold" }); p.addSpacer(2); tx(p, monto(x), z, { w: "black", c: neg(x) ? C.cor : c, min: 0.5 }); tx(p, txt(x), 13, { w: "bold" }); };
+  const lin = (p, c, n, v, mal) => { const f = fila(p, 7); if (c) barra(f, 13, c, 5); const z = fam === "medium" ? 12 : 13; tx(f, n, z, { w: "semibold", min: 0.7 }); f.addSpacer(); tx(f, v, z, { min: 0.7, w: "heavy", c: mal ? C.cor : C.ink }); };
+  const topes = (p, n) => r.vs.slice(0, n).forEach(([q, t, g]) => lin(p, C.cy, q, pesos(t - g), g > t));
+  const prox = p => { if (s) lin(p, "", nm(s), (neg(s) ? "faltan " : "") + monto(s), neg(s)); };
+  if (fam === "small") { num(w, r, 28, C.lime); w.addSpacer(); prox(w); return; }
+  if (fam === "large") {
+    const F = fila(w, 12); F.topAlignContent();
+    [r, s].filter(Boolean).forEach((x, i) => { const a = caja(F); a.size = new Size(147, 74); num(a, x, 31, i ? C.ink : C.lime); a.addSpacer(); });
+    w.addSpacer(14);
+    const cab = (a, b, c, n, sm) => { const f = fila(w, 0), q = f.addStack(); q.size = new Size(122, 17); q.centerAlignContent(); q.spacing = 7; if (c) barra(q, 13, c, 5); tx(q, n, 13, { w: "semibold" }); q.addSpacer(); [a, b].forEach(v => { const e = f.addStack(); e.size = new Size(92, 17); e.centerAlignContent(); e.addSpacer(); tx(e, v, sm ? 12 : 13, { w: sm ? "bold" : "heavy", c: sm ? C.mute : C.ink }); }); w.addSpacer(5); };
+    cab(nm(r), s ? nm(s) : "", "", "", 1);
+    [["Entra", "inc", C.lime], ["Fijos", "fix", C.lav], ["Variables", "vr", C.cy], ["Compras", "buy", C.ro], ["Ahorro", "sav", C.wa]].forEach(([n, q, c]) => cab(pesos(r[q]), s ? pesos(s[q]) : "", c, n));
+    if (r.vs.length) { w.addSpacer(6); tx(w, `Te queda en ${MES[+r.m.slice(5) - 1]}`, 12, { c: C.mute, w: "bold" }); w.addSpacer(4); const q = caja(w, 5); topes(q, 2); }
+    w.addSpacer(); return;
+  }
+  const F = fila(w, 16); F.topAlignContent(); const a = caja(F); a.size = new Size(124, 127); num(a, r, 27, C.lime); a.addSpacer(); const im = a.addImage(barraImg(r, 124, 12)); im.imageSize = new Size(124, 12);
+  const b = caja(F, 6); b.size = new Size(166, 0); if (s) { tx(b, "El próximo mes", 12, { c: C.mute, w: "bold" }); prox(b); }
+  if (r.vs.length) { tx(b, "Te queda para", 12, { c: C.mute, w: "bold" }); topes(b, 3); } else [["Fijos", "fix", C.lav], ["Compras", "buy", C.ro], ["Ahorro", "sav", C.wa]].forEach(([n, q, c]) => lin(b, c, n, pesos(r[q])));
 }
 
 // ---------- pantalla de bloqueo ----------
 function verBloqueo(w, d, cual, fam) {
   const T = (s, z, o) => { const t = w.addText(s); t.font = z; t.lineLimit = 1; t.minimumScaleFactor = 0.7; if (o) t.textOpacity = o; };
   let a = "Organizador", b = "", c = "";
-  if (cual === "presupuesto") { const k = iso(new Date()).slice(0, 7), r = (d.bud || []).find(x => x.m >= k && x.inc > 0); if (r) { a = pesos(Math.abs(r.rest)); b = r.rest < 0 ? "te faltan" : r.oc ? "para ocio" : "te quedan libres"; c = cap(MES[+r.m.slice(5) - 1]); } }
+  if (cual === "presupuesto") { const k = iso(new Date()).slice(0, 7), r = (d.bud || []).find(x => x.m >= k); if (r) { a = pesos(Math.abs(r.rest)); b = r.rest < 0 ? "te faltan" : r.oc ? "para ocio" : "te quedan libres"; c = cap(MES[+r.m.slice(5) - 1]); } }
   else if (cual === "calendario") { const e = (d.ev || []).find(x => x.d >= iso(new Date())); if (e) { a = e.t; b = cuando(e.d) + (e.h ? `, ${hora(e.h)}` : ""); c = e.s; } else a = "Sin pruebas"; }
   else { const P = proximo(d); if (P) { const q = P.L[0]; a = q.n; b = `${cuando(iso(P.dia))}, ${hora(q.f)}`; c = q.r; } else a = "Sin clases"; }
   if (fam === "accessoryInline") return T([a, b].filter(Boolean).join(", "), Font.systemFont(13));
