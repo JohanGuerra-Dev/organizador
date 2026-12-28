@@ -123,6 +123,18 @@ function barraImg(r, W, H) {
   L.forEach(([v, c]) => { const a = util * v / T, p = new Path(); p.addRoundedRect(new Rect(x, 0, Math.max(3, a), H), 3, 3); g.addPath(p); g.setFillColor(col(c)); g.fillPath(); x += a + 2; });
   return g.getImage();
 }
+// Lo que habría para ocio en los meses que siguen, en barras
+function mesesImg(L, W, H) {
+  const g = new DrawContext(); g.size = new Size(W, H); g.opaque = false; g.respectScreenScale = true; g.setTextAlignedCenter();
+  const cw = W / 5, top = Math.max(1, ...L.map(x => Math.abs(x.rest))), alto = H - 32;
+  L.forEach((x, i) => {
+    const h = Math.max(3, alto * Math.abs(x.rest) / top), p = new Path(), mal = x.rest < 0;
+    g.setFont(Font.boldSystemFont(11)); g.setTextColor(col(mal ? C.cor : C.ink)); g.drawTextInRect(pesos(x.rest), new Rect(i * cw, alto - h, cw, 14));
+    p.addRoundedRect(new Rect(i * cw + 5, alto - h + 16, cw - 10, h), 4, 4); g.addPath(p); g.setFillColor(col(mal ? C.cor : C.lime, 0.85)); g.fillPath();
+    g.setFont(Font.semiboldSystemFont(11)); g.setTextColor(col(C.mute)); g.drawTextInRect(cap(MES[+x.m.slice(5) - 1].slice(0, 3)), new Rect(i * cw, H - 14, cw, 14));
+  });
+  return g.getImage();
+}
 function verPlata(w, d, fam) {
   const k = iso(new Date()).slice(0, 7), B = d.bud || [], i0 = Math.max(0, B.findIndex(x => x.m === k)), r = B[i0], s = B[i0 + 1];
   if (!r) { tx(w, "Presupuesto", 15, { w: "heavy" }); w.addSpacer(); tx(w, "Todavía no lo armas", 17, { w: "heavy", lines: 2 }); tx(w, "Agrega tus ingresos en el organizador.", 12, { c: C.mute, w: "medium", lines: 2 }); return; }
@@ -139,10 +151,12 @@ function verPlata(w, d, fam) {
     const cab = (a, b, c, n, sm) => { const f = fila(w, 0), q = f.addStack(); q.size = new Size(122, 17); q.centerAlignContent(); q.spacing = 7; if (c) barra(q, 13, c, 5); tx(q, n, 13, { w: "semibold" }); q.addSpacer(); [a, b].forEach(v => { const e = f.addStack(); e.size = new Size(92, 17); e.centerAlignContent(); e.addSpacer(); tx(e, v, sm ? 12 : 13, { w: sm ? "bold" : "heavy", c: sm ? C.mute : C.ink }); }); w.addSpacer(5); };
     cab(nm(r), s ? nm(s) : "", "", "", 1);
     [["Entra", "inc", C.lime], ["Fijos", "fix", C.lav], ["Variables", "vr", C.cy], ["Compras", "buy", C.ro], ["Ahorro", "sav", C.wa]].forEach(([n, q, c]) => cab(pesos(r[q]), s ? pesos(s[q]) : "", c, n));
-    if (r.vs.length) { w.addSpacer(6); tx(w, `Te queda en ${MES[+r.m.slice(5) - 1]}`, 12, { c: C.mute, w: "bold" }); w.addSpacer(4); const q = caja(w, 5); topes(q, 2); }
-    w.addSpacer(); return;
+    const sig = B.slice(i0 + 2, i0 + 7), hay = r.vs.length > 0;
+    if (hay) { w.addSpacer(3); const f = fila(w, 12); r.vs.slice(0, 2).forEach(([q, t, g]) => { const e = f.addStack(); e.size = new Size(147, 17); e.centerAlignContent(); e.spacing = 5; barra(e, 13, C.cy, 5); tx(e, q, 11, { c: C.mute, min: 0.7 }); e.addSpacer(); tx(e, pesos(t - g), 11, { w: "bold", min: 0.7, c: g > t ? C.cor : C.ink }); }); }
+    if (sig.length) { w.addSpacer(); const H = hay ? 56 : 92, i = w.addImage(mesesImg(sig, 306, H)); i.imageSize = new Size(306, H); } else w.addSpacer();
+    return;
   }
-  const F = fila(w, 16); F.topAlignContent(); const a = caja(F); a.size = new Size(124, 127); num(a, r, 27, C.lime); a.addSpacer(); const im = a.addImage(barraImg(r, 124, 12)); im.imageSize = new Size(124, 12);
+  const F = fila(w, 16); F.topAlignContent(); const a = caja(F); a.size = new Size(124, 127); num(a, r, 27, C.lime); a.addSpacer(); if (r.fix + r.vr + r.buy + r.sav + Math.max(0, r.rest) > 0) { const im = a.addImage(barraImg(r, 124, 12)); im.imageSize = new Size(124, 12); }
   const b = caja(F, 6); b.size = new Size(166, 0); if (s) { tx(b, "El próximo mes", 12, { c: C.mute, w: "bold" }); prox(b); }
   if (r.vs.length) { tx(b, "Te queda para", 12, { c: C.mute, w: "bold" }); topes(b, 3); } else [["Fijos", "fix", C.lav], ["Compras", "buy", C.ro], ["Ahorro", "sav", C.wa]].forEach(([n, q, c]) => lin(b, c, n, pesos(r[q])));
 }
@@ -177,7 +191,7 @@ else {
   if (conexion()) {
     const a = new Alert(); a.title = "Organizador"; a.message = "Elige qué ver. Para tenerlo en la pantalla de inicio, agrega un widget de Scriptable y escribe ese nombre en Parámetro."; ["Clases", "Calendario", "Presupuesto"].forEach(x => a.addAction(x)); a.addDestructiveAction("Cambiar código de conexión"); a.addCancelAction("Cerrar");
     const i = await a.presentSheet();
-    if (i >= 0 && i < 3) await (await armar(["clases", "calendario", "presupuesto"][i], "medium")).presentMedium();
+    if (i >= 0 && i < 3) await (await armar(["clases", "calendario", "presupuesto"][i], "large")).presentLarge();
     if (i === 3) { Keychain.remove(LLAVE); const e = new Alert(); e.title = "Código borrado"; e.message = "Ejecuta el script otra vez para pegar el nuevo."; e.addAction("Listo"); await e.present(); }
   }
 }

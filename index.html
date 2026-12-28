@@ -289,6 +289,18 @@ function barraImg(r, W, H) {
   L.forEach(([v, c]) => { const a = util * v / T, p = new Path(); p.addRoundedRect(new Rect(x, 0, Math.max(3, a), H), 3, 3); g.addPath(p); g.setFillColor(col(c)); g.fillPath(); x += a + 2; });
   return g.getImage();
 }
+// Lo que habría para ocio en los meses que siguen, en barras
+function mesesImg(L, W, H) {
+  const g = new DrawContext(); g.size = new Size(W, H); g.opaque = false; g.respectScreenScale = true; g.setTextAlignedCenter();
+  const cw = W / 5, top = Math.max(1, ...L.map(x => Math.abs(x.rest))), alto = H - 32;
+  L.forEach((x, i) => {
+    const h = Math.max(3, alto * Math.abs(x.rest) / top), p = new Path(), mal = x.rest < 0;
+    g.setFont(Font.boldSystemFont(11)); g.setTextColor(col(mal ? C.cor : C.ink)); g.drawTextInRect(pesos(x.rest), new Rect(i * cw, alto - h, cw, 14));
+    p.addRoundedRect(new Rect(i * cw + 5, alto - h + 16, cw - 10, h), 4, 4); g.addPath(p); g.setFillColor(col(mal ? C.cor : C.lime, 0.85)); g.fillPath();
+    g.setFont(Font.semiboldSystemFont(11)); g.setTextColor(col(C.mute)); g.drawTextInRect(cap(MES[+x.m.slice(5) - 1].slice(0, 3)), new Rect(i * cw, H - 14, cw, 14));
+  });
+  return g.getImage();
+}
 function verPlata(w, d, fam) {
   const k = iso(new Date()).slice(0, 7), B = d.bud || [], i0 = Math.max(0, B.findIndex(x => x.m === k)), r = B[i0], s = B[i0 + 1];
   if (!r) { tx(w, "Presupuesto", 15, { w: "heavy" }); w.addSpacer(); tx(w, "Todavía no lo armas", 17, { w: "heavy", lines: 2 }); tx(w, "Agrega tus ingresos en el organizador.", 12, { c: C.mute, w: "medium", lines: 2 }); return; }
@@ -305,10 +317,12 @@ function verPlata(w, d, fam) {
     const cab = (a, b, c, n, sm) => { const f = fila(w, 0), q = f.addStack(); q.size = new Size(122, 17); q.centerAlignContent(); q.spacing = 7; if (c) barra(q, 13, c, 5); tx(q, n, 13, { w: "semibold" }); q.addSpacer(); [a, b].forEach(v => { const e = f.addStack(); e.size = new Size(92, 17); e.centerAlignContent(); e.addSpacer(); tx(e, v, sm ? 12 : 13, { w: sm ? "bold" : "heavy", c: sm ? C.mute : C.ink }); }); w.addSpacer(5); };
     cab(nm(r), s ? nm(s) : "", "", "", 1);
     [["Entra", "inc", C.lime], ["Fijos", "fix", C.lav], ["Variables", "vr", C.cy], ["Compras", "buy", C.ro], ["Ahorro", "sav", C.wa]].forEach(([n, q, c]) => cab(pesos(r[q]), s ? pesos(s[q]) : "", c, n));
-    if (r.vs.length) { w.addSpacer(6); tx(w, `Te queda en ${MES[+r.m.slice(5) - 1]}`, 12, { c: C.mute, w: "bold" }); w.addSpacer(4); const q = caja(w, 5); topes(q, 2); }
-    w.addSpacer(); return;
+    const sig = B.slice(i0 + 2, i0 + 7), hay = r.vs.length > 0;
+    if (hay) { w.addSpacer(3); const f = fila(w, 12); r.vs.slice(0, 2).forEach(([q, t, g]) => { const e = f.addStack(); e.size = new Size(147, 17); e.centerAlignContent(); e.spacing = 5; barra(e, 13, C.cy, 5); tx(e, q, 11, { c: C.mute, min: 0.7 }); e.addSpacer(); tx(e, pesos(t - g), 11, { w: "bold", min: 0.7, c: g > t ? C.cor : C.ink }); }); }
+    if (sig.length) { w.addSpacer(); const H = hay ? 56 : 92, i = w.addImage(mesesImg(sig, 306, H)); i.imageSize = new Size(306, H); } else w.addSpacer();
+    return;
   }
-  const F = fila(w, 16); F.topAlignContent(); const a = caja(F); a.size = new Size(124, 127); num(a, r, 27, C.lime); a.addSpacer(); const im = a.addImage(barraImg(r, 124, 12)); im.imageSize = new Size(124, 12);
+  const F = fila(w, 16); F.topAlignContent(); const a = caja(F); a.size = new Size(124, 127); num(a, r, 27, C.lime); a.addSpacer(); if (r.fix + r.vr + r.buy + r.sav + Math.max(0, r.rest) > 0) { const im = a.addImage(barraImg(r, 124, 12)); im.imageSize = new Size(124, 12); }
   const b = caja(F, 6); b.size = new Size(166, 0); if (s) { tx(b, "El próximo mes", 12, { c: C.mute, w: "bold" }); prox(b); }
   if (r.vs.length) { tx(b, "Te queda para", 12, { c: C.mute, w: "bold" }); topes(b, 3); } else [["Fijos", "fix", C.lav], ["Compras", "buy", C.ro], ["Ahorro", "sav", C.wa]].forEach(([n, q, c]) => lin(b, c, n, pesos(r[q])));
 }
@@ -343,7 +357,7 @@ else {
   if (conexion()) {
     const a = new Alert(); a.title = "Organizador"; a.message = "Elige qué ver. Para tenerlo en la pantalla de inicio, agrega un widget de Scriptable y escribe ese nombre en Parámetro."; ["Clases", "Calendario", "Presupuesto"].forEach(x => a.addAction(x)); a.addDestructiveAction("Cambiar código de conexión"); a.addCancelAction("Cerrar");
     const i = await a.presentSheet();
-    if (i >= 0 && i < 3) await (await armar(["clases", "calendario", "presupuesto"][i], "medium")).presentMedium();
+    if (i >= 0 && i < 3) await (await armar(["clases", "calendario", "presupuesto"][i], "large")).presentLarge();
     if (i === 3) { Keychain.remove(LLAVE); const e = new Alert(); e.title = "Código borrado"; e.message = "Ejecuta el script otra vez para pegar el nuevo."; e.addAction("Listo"); await e.present(); }
   }
 }
@@ -537,7 +551,7 @@ ajustes(){const s=sem();return`<div class="head mid"><h1>Ajustes</h1></div><div 
   <section><h2>Bloques del horario</h2>${s.blocks.map((b,i)=>`<div class="bl"><b>${bnum(i)}</b><input type="time" value="${b[0]}" data-b="${i}" data-e="0" aria-label="Inicio del bloque ${i+1}"><input type="time" value="${b[1]}" data-b="${i}" data-e="1" aria-label="Fin del bloque ${i+1}"><button class="ico" data-a="delblock" data-i="${i}" aria-label="Quitar bloque">✕</button></div>`).join('')}<label class="ck"><input type="checkbox" data-nb ${s.nb===2?'checked':''}> Cada fila son dos bloques, como en la USM (1-2, 3-4, 5-6…)</label><div><button class="btn s" data-a="addblock">Agregar bloque</button> <button class="btn s" data-a="usm">Usar bloques USM</button></div></section>
   ${nubeSec()}<section><h2>Respaldo</h2><p>Todo se guarda solo en este navegador. Si borras sus datos o cambias de computador, necesitas un respaldo.${bkGet().d?` El último lo descargaste el ${fd(bkGet().d)}.`:' Todavía no has descargado ninguno.'}</p><div><button class="btn p" data-a="export">Descargar respaldo</button> <button class="btn" data-a="import">Importar respaldo</button>${window.MIS_DATOS?' <button class="btn" data-a="reload">Volver a cargar mis datos</button>':''}</div></section>
   <section><h2>Datos de SIGA</h2>${Object.keys(OF).sort().map(p=>`<div class="row"><span class="g">Oferta ${p}, pegada el ${OF[p].at?fd(OF[p].at):''}</span><button class="lnk" data-a="deloffer" data-p="${p}">Quitar</button></div>`).join('')||'<p class="mute">Todavía no has pegado ninguna oferta de ramos.</p>'}<div class="bts"><button class="btn" data-a="siga">Pegar desde SIGA</button><button class="btn" data-a="impics">Importar horario .ics</button></div></section>
-  <section><h2>Eliminar</h2><p>Borra ${esc(s.name)} con sus ramos, notas y pendientes.</p><div><button class="btn d" data-a="delsem">Eliminar semestre</button></div></section><p class="mute sm">Versión 28-12-2026 c</p></div>`}};
+  <section><h2>Eliminar</h2><p>Borra ${esc(s.name)} con sus ramos, notas y pendientes.</p><div><button class="btn d" data-a="delsem">Eliminar semestre</button></div></section><p class="mute sm">Versión 28-12-2026 d</p></div>`}};
 function why(c,v){const r=v.r,L=c.groups.filter(g=>g.weight>0&&r.G[g.id].avg!=null);if(!L.length)return'';const tw=L.reduce((a,g)=>a+g.weight,0),z=x=>fa(x).replace(/,0$/,''),x=c.extras.find(x=>r.used.includes(x.id)&&x.effect==='pondera');return`<div class="why"><h3>De dónde sale</h3>${L.map(g=>`<div><span>${esc(g.name)}<br><small>${fa(r.G[g.id].avg)} por ${z(100*g.weight/tw)} %</small></span><b>${fa(r.G[g.id].avg*g.weight/tw)}</b></div>`).join('')}<div class="tt"><span>${x?'Antes del global':'Promedio'}</span><b>${fa(r.avg)}</b></div>${x?`<div><span>${esc(x.name)}<br><small>${z(r.np)} por ${z(100-x.p)} % más ${z(x.grade)} por ${z(x.p)} %</small></span><b>${fn(r.final)}</b></div>`:''}</div>`}
 function sumHTML(c){const v=verdict(c),rv=V.sim&&verdict(co(c.id));return`${rv?`<p class="simt">Simulación</p>`:''}<div>${big(v)}</div><div><p><b>${v.st}</b></p><p class="mute">${v.fin?'Nota final':v.r.avg==null?'Todavía sin notas':`Promedio con el ${Math.round(v.r.done*100)} % evaluado`}</p></div>${v.msg?`<p class="hl">${v.msg}</p>`:''}${rv?`<p class="mute" style="margin-top:12px">Con tus notas reales: <b style="color:var(--ink)">${rv.v==null?'sin notas':rv.fin?fn(rv.v):fa(rv.v)}</b></p>`:''}${why(c,v)}`}
 const wsum=c=>{const t=c.groups.reduce((a,g)=>a+g.weight,0);return c.groups.length&&Math.abs(t-100)>.01?`<p class="note">Los grupos suman ${fa(t).replace(/,0$/,'')} % y deberían sumar 100 %. Por ahora se calcula en proporción.</p>`:''};
