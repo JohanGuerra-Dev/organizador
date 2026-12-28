@@ -72,7 +72,7 @@ function proximo(d) {
 function filaClase(p, c, ancha) {
   const f = fila(p, 7); barra(f, 27, c.x);
   const b = caja(f); tx(b, c.n, 13, { w: "bold" });
-  tx(b, `${hora(c.f)} a ${hora(c.t)}${c.r ? `, ${c.r}` : ""}${ancha && c.k !== "Cátedra" ? `, ${c.k.toLowerCase()}` : ""}`, 11, { c: C.mute, w: "medium" });
+  tx(b, `${hora(c.f)} a ${hora(c.t)}${c.r ? `, ${c.r}` : ""}${c.p ? `, P${c.p}` : ""}${ancha && c.k !== "Cátedra" ? `, ${c.k.toLowerCase()}` : ""}`, 11, { c: C.mute, w: "medium" });
   f.addSpacer(); return f;
 }
 function verClases(w, d, fam) {
@@ -80,7 +80,7 @@ function verClases(w, d, fam) {
   if (!P) { tx(w, "Clases", 15, { w: "heavy" }); w.addSpacer(); tx(w, "No hay clases a la vista", 17, { w: "heavy", lines: 2 }); tx(w, "Agrega tu horario en el organizador.", 12, { c: C.mute, w: "medium", lines: 2 }); return; }
   const c = P.L[0], now = new Date(), m = now.getHours() * 60 + now.getMinutes(), ya = P.i === 0 && mins(c.f) <= m, t = cuando(iso(P.dia));
   const falta = P.i > 6 && fam !== "small" ? `En ${P.i} días` : ya ? "Ahora" : t;
-  const izq = p => { tx(p, falta, 13, { c: ya ? C.lime : C.ink, w: "bold" }); p.addSpacer(2); tx(p, hora(c.f), fam === "small" ? 38 : 40, { w: "black", c: C.lime }); p.addSpacer(); tx(p, c.n, 15, { w: "heavy", lines: 2 }); tx(p, [c.r, c.b && `bloque ${c.b}`].filter(Boolean).join(", ") || c.k, 12, { c: C.mute, w: "medium" }); };
+  const izq = p => { tx(p, falta, 13, { c: ya ? C.lime : C.ink, w: "bold" }); p.addSpacer(2); tx(p, hora(c.f), fam === "small" ? 38 : 40, { w: "black", c: C.lime }); p.addSpacer(); tx(p, c.n, 15, { w: "heavy", lines: 2 }); tx(p, [c.r, c.p ? `P${c.p}` : c.b && `bloque ${c.b}`].filter(Boolean).join(", ") || c.k, 12, { c: C.mute, w: "medium" }); };
   if (fam === "small") return izq(w);
   const F = fila(w, 14); F.topAlignContent(); const a = caja(F); a.size = new Size(116, fam === "large" ? 320 : 127); izq(a);
   const b = caja(F, 7), n = fam === "large" ? 9 : 4;
