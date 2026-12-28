@@ -127,7 +127,7 @@ function verPlata(w, d, fam) {
   const k = iso(new Date()).slice(0, 7), B = d.bud || [], r = B.find(x => x.m === k && x.inc > 0) || B.find(x => x.m > k && x.inc > 0) || B[0];
   if (!r) { tx(w, "Presupuesto", 15, { w: "heavy" }); w.addSpacer(); tx(w, "Todavía no lo armas", 17, { w: "heavy", lines: 2 }); tx(w, "Agrega tus ingresos en el organizador.", 12, { c: C.mute, w: "medium", lines: 2 }); return; }
   const neg = r.rest < 0, nm = cap(MES[+r.m.slice(5) - 1]);
-  const num = (p, W, s) => { tx(p, nm, 13, { w: "bold" }); p.addSpacer(2); tx(p, pesos(Math.abs(r.rest)), s, { w: "black", c: neg ? C.cor : C.lime, min: 0.5 }); tx(p, neg ? "te faltan" : "te quedan libres", 13, { w: "bold" }); p.addSpacer(); const i = p.addImage(barraImg(r, W, 12)); i.imageSize = new Size(W, 12); };
+  const num = (p, W, s) => { tx(p, nm, 13, { w: "bold" }); p.addSpacer(2); tx(p, pesos(Math.abs(r.rest)), s, { w: "black", c: neg ? C.cor : C.lime, min: 0.5 }); tx(p, neg ? "te faltan" : r.oc ? "para ocio" : "te quedan libres", 13, { w: "bold" }); p.addSpacer(); const i = p.addImage(barraImg(r, W, 12)); i.imageSize = new Size(W, 12); };
   if (fam === "small") return num(w, 126, 28);
   const lin = (p, c, n, v, sub) => { const f = fila(p, 7); barra(f, 13, c, 5); tx(f, n, 13, { w: "semibold", min: 0.8 }); f.addSpacer(); tx(f, v, 13, { min: 0.9, w: "heavy", c: sub ? C.cor : C.ink }); };
   const topes = (p, n) => r.vs.slice(0, n).forEach(([q, t, s]) => lin(p, C.cy, q, `${pesos(t - s)}`, s > t));
@@ -140,7 +140,7 @@ function verPlata(w, d, fam) {
 function verBloqueo(w, d, cual, fam) {
   const T = (s, z, o) => { const t = w.addText(s); t.font = z; t.lineLimit = 1; t.minimumScaleFactor = 0.7; if (o) t.textOpacity = o; };
   let a = "Organizador", b = "", c = "";
-  if (cual === "presupuesto") { const k = iso(new Date()).slice(0, 7), r = (d.bud || []).find(x => x.m >= k && x.inc > 0); if (r) { a = pesos(Math.abs(r.rest)); b = r.rest < 0 ? "te faltan" : "te quedan libres"; c = cap(MES[+r.m.slice(5) - 1]); } }
+  if (cual === "presupuesto") { const k = iso(new Date()).slice(0, 7), r = (d.bud || []).find(x => x.m >= k && x.inc > 0); if (r) { a = pesos(Math.abs(r.rest)); b = r.rest < 0 ? "te faltan" : r.oc ? "para ocio" : "te quedan libres"; c = cap(MES[+r.m.slice(5) - 1]); } }
   else if (cual === "calendario") { const e = (d.ev || []).find(x => x.d >= iso(new Date())); if (e) { a = e.t; b = cuando(e.d) + (e.h ? `, ${hora(e.h)}` : ""); c = e.s; } else a = "Sin pruebas"; }
   else { const P = proximo(d); if (P) { const q = P.L[0]; a = q.n; b = `${cuando(iso(P.dia))}, ${hora(q.f)}`; c = q.r; } else a = "Sin clases"; }
   if (fam === "accessoryInline") return T([a, b].filter(Boolean).join(", "), Font.systemFont(13));
